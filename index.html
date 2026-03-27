@@ -2,129 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Catch the Box Game</title>
+<title>Flappy Bird 3D</title>
 
 <style>
-    body {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        background: linear-gradient(135deg, #1e3c72, #2a5298);
-        color: white;
-        text-align: center;
-    }
+body {
+    margin: 0;
+    overflow: hidden;
+    background: linear-gradient(#70c5ce, #ffffff);
+    font-family: Arial;
+}
 
-    h1 {
-        margin-top: 20px;
-    }
+#game {
+    width: 400px;
+    height: 600px;
+    margin: auto;
+    position: relative;
+    overflow: hidden;
+    border: 3px solid black;
+    border-radius: 20px;
+    background: linear-gradient(#4ec0ca, #87ceeb);
+}
 
-    #gameArea {
-        width: 80%;
-        height: 400px;
-        margin: 20px auto;
-        border: 3px solid white;
-        position: relative;
-        border-radius: 15px;
-        overflow: hidden;
-        background: rgba(255,255,255,0.1);
-    }
+/* Bird */
+#bird {
+    width: 40px;
+    height: 40px;
+    background: radial-gradient(circle at 30% 30%, yellow, orange);
+    border-radius: 50%;
+    position: absolute;
+    top: 200px;
+    left: 80px;
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3),
+                0 5px 10px rgba(0,0,0,0.3);
+    transition: transform 0.1s;
+}
 
-    #box {
-        width: 50px;
-        height: 50px;
-        position: absolute;
-        border-radius: 10px;
-        cursor: pointer;
-        transition: all 0.2s ease;
-    }
+/* Pipes */
+.pipe {
+    width: 60px;
+    position: absolute;
+    background: linear-gradient(to right, #2ecc71, #27ae60);
+    border-radius: 10px;
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.4);
+}
 
-    #score, #timer {
-        font-size: 20px;
-        margin: 10px;
-    }
+.top {
+    top: 0;
+}
 
-    button {
-        padding: 10px 20px;
-        font-size: 18px;
-        border: none;
-        border-radius: 10px;
-        cursor: pointer;
-        background: #ff9800;
-        color: white;
-    }
+.bottom {
+    bottom: 0;
+}
 
-    button:hover {
-        background: #e68900;
-    }
+/* Ground */
+#ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 80px;
+    background: repeating-linear-gradient(
+        45deg,
+        #8B4513,
+        #8B4513 10px,
+        #A0522D 10px,
+        #A0522D 20px
+    );
+}
+
+/* Score */
+#score {
+    position: absolute;
+    top: 10px;
+    width: 100%;
+    text-align: center;
+    font-size: 28px;
+    color: white;
+    text-shadow: 2px 2px black;
+}
 </style>
 </head>
 
 <body>
 
-<h1>🎯 Catch the Box</h1>
-
-<div id="score">Score: 0</div>
-<div id="timer">Time: 30</div>
-
-<button onclick="startGame()">Start Game</button>
-
-<div id="gameArea">
-    <div id="box"></div>
+<div id="game">
+    <div id="score">0</div>
+    <div id="bird"></div>
+    <div id="ground"></div>
 </div>
 
 <script>
+let bird = document.getElementById("bird");
+let game = document.getElementById("game");
+let scoreDisplay = document.getElementById("score");
+
+let gravity = 0.6;
+let velocity = 0;
+let birdY = 200;
+let isGameOver = false;
 let score = 0;
-let timeLeft = 30;
-let gameInterval;
-let timerInterval;
 
-const box = document.getElementById("box");
-const gameArea = document.getElementById("gameArea");
-
-function randomPosition() {
-    const maxX = gameArea.clientWidth - 50;
-    const maxY = gameArea.clientHeight - 50;
-
-    const x = Math.random() * maxX;
-    const y = Math.random() * maxY;
-
-    box.style.left = x + "px";
-    box.style.top = y + "px";
-
-    // random color
-    box.style.backgroundColor = 
-        "hsl(" + Math.random() * 360 + ", 70%, 60%)";
+function jump() {
+    velocity = -8;
 }
 
-box.onclick = function () {
-    score++;
-    document.getElementById("score").innerText = "Score: " + score;
-    randomPosition();
-};
+document.addEventListener("keydown", jump);
+document.addEventListener("click", jump);
 
-function startGame() {
-    score = 0;
-    timeLeft = 30;
+function gameLoop() {
+    if (isGameOver) return;
 
-    document.getElementById("score").innerText = "Score: 0";
-    document.getElementById("timer").innerText = "Time: 30";
+    velocity += gravity;
+    birdY += velocity;
 
-    randomPosition();
+    bird.style.top = birdY + "px";
 
-    clearInterval(gameInterval);
-    clearInterval(timerInterval);
+    // rotate bird
+    bird.style.transform = "rotate(" + velocity * 3 + "deg)";
 
-    gameInterval = setInterval(randomPosition, 800);
+    if (birdY > 520 || birdY < 0) {
+        gameOver();
+    }
 
-    timerInterval = setInterval(() => {
-        timeLeft--;
-        document.getElementById("timer").innerText = "Time: " + timeLeft;
+    requestAnimationFrame(gameLoop);
+}
 
-        if (timeLeft <= 0) {
-            clearInterval(gameInterval);
-            clearInterval(timerInterval);
-            alert("Game Over! Your score: " + score);
+gameLoop();
+
+/* Pipes */
+function createPipe() {
+    if (isGameOver) return;
+
+    let gap = 150;
+    let topHeight = Math.random() * 250 + 50;
+
+    let pipeTop = document.createElement("div");
+    pipeTop.classList.add("pipe", "top");
+    pipeTop.style.height = topHeight + "px";
+    pipeTop.style.left = "400px";
+
+    let pipeBottom = document.createElement("div");
+    pipeBottom.classList.add("pipe", "bottom");
+    pipeBottom.style.height = (600 - topHeight - gap) + "px";
+    pipeBottom.style.left = "400px";
+
+    game.appendChild(pipeTop);
+    game.appendChild(pipeBottom);
+
+    let move = setInterval(() => {
+        if (isGameOver) {
+            clearInterval(move);
+            return;
         }
-    }, 1000);
+
+        let left = parseInt(pipeTop.style.left);
+        left -= 3;
+
+        pipeTop.style.left = left + "px";
+        pipeBottom.style.left = left + "px";
+
+        // collision
+        if (
+            left < 120 && left > 40 &&
+            (birdY < topHeight || birdY > topHeight + gap)
+        ) {
+            gameOver();
+        }
+
+        // score
+        if (left === 40) {
+            score++;
+            scoreDisplay.innerText = score;
+        }
+
+        if (left < -60) {
+            pipeTop.remove();
+            pipeBottom.remove();
+            clearInterval(move);
+        }
+
+    }, 20);
+}
+
+setInterval(createPipe, 2000);
+
+function gameOver() {
+    isGameOver = true;
+    alert("Game Over! Score: " + score);
 }
 </script>
 
